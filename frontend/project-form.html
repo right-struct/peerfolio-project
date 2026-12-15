@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>document.documentElement.dataset.theme=localStorage.getItem("peerfolio-theme")||"light"</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Create Project - Peerfolio</title>
@@ -34,18 +35,19 @@
         
         <div class="form-group">
           <label for="project_url">Project URL *</label>
-          <input type="url" id="project_url" name="project_url" required placeholder="https://...">
+          <input type="text" id="project_url" name="project_url" required inputmode="url" autocomplete="url" placeholder="youtube.com or https://example.com" aria-describedby="project-url-hint">
+          <small id="project-url-hint">A website address is fine without https://</small>
         </div>
         
         <div class="form-group">
           <label for="category">Category</label>
-          <select id="category" name="category">
+          <select id="category" name="category" required>
             <option value="">Select a category</option>
             <option value="web">Web Development</option>
             <option value="mobile">Mobile App</option>
-            <option value="data">Data Science</option>
-            <option value="ml">Machine Learning</option>
-            <option value="game">Game Development</option>
+            <option value="ai-ml">AI / Machine Learning</option>
+            <option value="systems">Systems</option>
+            <option value="design">Design</option>
             <option value="other">Other</option>
           </select>
         </div>
@@ -59,11 +61,10 @@
   </main>
 
   <script type="module">
-    import { getCurrentUser, logout, isLoggedIn } from './js/auth.js';
-    import { getProject, createProject, updateProject } from './js/projects.js';
-    import { showMessage, clearErrors, showFieldError, setButtonLoading } from './js/ui.js';
+    import { isLoggedIn } from './js/auth.js';
+    import { getProject, createProject, updateProject, normalizeProjectUrl } from './js/projects.js';
+    import { showMessage, clearMessage, clearErrors, showFieldError, setButtonLoading } from './js/ui.js';
 
-    const nav = document.getElementById('nav');
     const form = document.getElementById('projectForm');
     const formTitle = document.getElementById('formTitle');
     const formDesc = document.getElementById('formDesc');
@@ -77,24 +78,13 @@
       window.location.href = 'login.html';
     }
 
-    async function renderNav() {
-      const user = await getCurrentUser();
-      if (user) {
-        nav.innerHTML = `
-          <a href="index.html">Explore</a>
-          <a href="my-projects.html">My Projects</a>
-          <button class="btn btn-secondary btn-small" id="logoutBtn">Logout</button>
-        `;
-        document.getElementById('logoutBtn').addEventListener('click', logout);
-      }
-    }
-
     async function loadProject() {
       try {
         const project = await getProject(projectId);
         form.title.value = project.title || '';
         form.description.value = project.description || '';
-        form.project_url.value = project.project_url || '';
+        try { form.project_url.value = project.project_url ? normalizeProjectUrl(project.project_url) : ''; }
+        catch { form.project_url.value = project.project_url || ''; }
         form.category.value = project.category || '';
         
         formTitle.textContent = 'Edit Project';
@@ -111,7 +101,7 @@
 
       const title = form.title.value.trim();
       const description = form.description.value.trim();
-      const project_url = form.project_url.value.trim();
+      let project_url = '';
       const category = form.category.value;
 
       let hasError = false;
@@ -123,8 +113,10 @@
         showFieldError(form.description, 'Description must be 10-2000 characters');
         hasError = true;
       }
-      if (!project_url.startsWith('http://') && !project_url.startsWith('https://')) {
-        showFieldError(form.project_url, 'URL must start with http:// or https://');
+      try {
+        project_url = normalizeProjectUrl(form.project_url.value);
+      } catch (err) {
+        showFieldError(form.project_url, err.message);
         hasError = true;
       }
       if (hasError) return;
@@ -133,10 +125,13 @@
       setButtonLoading(btn, true);
 
       try {
+        form.project_url.value = project_url;
         if (isEdit) {
           await updateProject(projectId, { title, description, project_url, category });
         } else {
-          await createProject({ title, description, project_url, category });
+          const project = await createProject({ title, description, project_url, category });
+          window.location.href = `project.html?id=${project.id}`;
+          return;
         }
         window.location.href = 'my-projects.html';
       } catch (err) {
@@ -146,8 +141,8 @@
       }
     });
 
-    renderNav();
     if (isEdit) loadProject();
   </script>
+  <script type="module" src="/js/shell.js"></script>
 </body>
 </html>

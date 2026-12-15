@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>document.documentElement.dataset.theme=localStorage.getItem("peerfolio-theme")||"light"</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Projects - Peerfolio</title>
@@ -29,27 +30,14 @@
   </main>
 
   <script type="module">
-    import { getCurrentUser, logout, isLoggedIn } from './js/auth.js';
+    import { isLoggedIn } from './js/auth.js';
     import { getMyProjects, deleteProject } from './js/projects.js';
     import { showLoading, showEmpty, showError, formatDate } from './js/ui.js';
 
-    const nav = document.getElementById('nav');
     const projectsList = document.getElementById('projectsList');
 
     if (!isLoggedIn()) {
       window.location.href = 'login.html';
-    }
-
-    async function renderNav() {
-      const user = await getCurrentUser();
-      if (user) {
-        nav.innerHTML = `
-          <a href="index.html">Explore</a>
-          <span>Hi, ${user.name}</span>
-          <button class="btn btn-secondary btn-small" id="logoutBtn">Logout</button>
-        `;
-        document.getElementById('logoutBtn').addEventListener('click', logout);
-      }
     }
 
     function escapeHtml(text) {
@@ -104,8 +92,8 @@
       }
     }
 
-    renderNav();
     loadProjects();
   </script>
+  <script type="module" src="/js/shell.js"></script>
 </body>
 </html>

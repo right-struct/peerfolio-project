@@ -26,8 +26,52 @@ peerfolio/
 | `my-projects.html` | User's own projects (CRUD) |
 | `project-form.html` | Create/edit project |
 | `project.html` | Project details and feedback |
+| `profile.html` | Signed-in user's account details and projects |
+| `admin.html` | Admin dashboard for users, projects, feedback and counts |
 
-## Frontend Setup
+Explore and project details are public. Registration, login and public project
+list/detail requests do not require a token. Creating, editing or deleting a
+project, viewing a user's own projects/profile, and posting or managing feedback
+require a signed-in account. Project owners can edit/delete their projects and
+mark feedback addressed; feedback authors can edit/delete their own feedback.
+The admin dashboard and its destructive actions require the configured admin
+account. The shared header is rendered by `frontend/js/shell.js` and provides
+Explore, Create Project, My Projects, Profile, Admin Panel (admins), login/logout
+and the theme switch.
+
+## Quick Start
+
+### Configure the backend
+
+From the repository root, create a virtual environment and install the backend dependencies:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+cp .env.example .env
+```
+
+Edit `.env` and set `DATABASE_URL` to the existing PostgreSQL database and `JWT_SECRET_KEY` to a long, random secret. Keep `.env` private and out of version control. The backend requires both values and will not start without them.
+
+Set `ADMIN_EMAIL` to the email address of the account that should have admin
+access. The account must register with that email; comparison is case-insensitive.
+Leave it empty to disable admin access. Registration for the configured admin
+email is blocked when `ADMIN_EMAIL` is set, so register that account before
+configuring the value (or provision it through your existing trusted process).
+
+The PostgreSQL database and tables must already exist. Do not run migrations for a database that has already been initialized.
+
+Start the API from the repository root:
+
+```bash
+cd backend
+../.venv/bin/uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000` to use the frontend and API together. The API is under `/api`; interactive API documentation is at `http://127.0.0.1:8000/docs`. Use `Ctrl+C` to stop the server.
+
+### Frontend preview
 
 To preview the frontend locally:
 
@@ -36,14 +80,16 @@ cd frontend
 python3 -m http.server 8080
 ```
 
-Then open http://localhost:8080 in your browser.
+Then open http://localhost:8080 in your browser. This serves static files only; it does not connect to the backend.
 
 ### Mock Data
 
 The `index.html` page uses mock data for preview. To switch to real API:
 
 1. Open `frontend/index.html`
-2. Change `USE_MOCK_DATA = true` to `USE_MOCK_DATA = false`
+2. Change `USE_MOCK_DATA = true` to `USE_MOCK_DATA = false`.
+
+To use real backend data, run FastAPI as described above and open `http://127.0.0.1:8000`. For static preview, set `USE_MOCK_DATA` to `true` in `frontend/index.html`.
 
 ## Tech Stack
 
@@ -62,9 +108,7 @@ source .venv/bin/activate
 pip install -r backend/requirements.txt
 ```
 
-The requirements include FastAPI, Uvicorn, SQLAlchemy 2.x, Alembic, `psycopg[binary]` (psycopg 3), and `python-dotenv`.
-
-Copy `.env.example` to `.env` in the repository root and set `DATABASE_URL` to your PostgreSQL connection URL. Do not commit `.env` or put credentials in source control. `backend/app/database.py` loads the root `.env`; when `python-dotenv` is unavailable, it uses a standard-library fallback parser. It normalizes `postgres://`, `postgresql://`, and `postgresql+psycopg2://` URLs to `postgresql+psycopg://` for the configured driver.
+The requirements include FastAPI, Uvicorn, SQLAlchemy 2.x, Alembic, `psycopg[binary]` (psycopg 3), PyJWT, Argon2, email-validator, and `python-dotenv`. `backend/app/database.py` loads the root `.env` and normalizes supported PostgreSQL URL schemes for psycopg 3.
 
 ## Database Migrations (Alembic)
 
@@ -102,8 +146,6 @@ Project categories are `web`, `mobile`, `ai-ml`, `systems`, `design`, and `other
 
 ## Team
 
-- Nuramir - Database
-- Dastan - Backend
+- Nuramir - Backend
 - Madina - Frontend
-- Bekaiym - Integration
 # peerfolio

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Panel · Peerfolio</title><link rel="stylesheet" href="css/style.css">
+  <script>document.documentElement.dataset.theme=localStorage.getItem('peerfolio-theme')||'light'</script>
+</head>
+<body>
+  <header class="header"><div class="container header-content"><a class="logo" href="/"><img src="assets/logo.png" alt="Peerfolio" height="32"></a><nav class="nav" aria-label="Main navigation"></nav></div></header>
+  <main class="container" id="adminContent" hidden>
+    <h1>Admin Panel</h1>
+    <section aria-labelledby="statsHeading"><h2 id="statsHeading">Statistics</h2><div id="stats" class="projects-grid" aria-live="polite"></div></section>
+    <section aria-labelledby="usersHeading"><h2 id="usersHeading">Users</h2><div class="form-group"><label for="query">Search users</label><input id="query" type="search" autocomplete="off"></div><div id="users" aria-live="polite"></div></section>
+    <section aria-labelledby="projectsHeading"><h2 id="projectsHeading">Projects</h2><div id="projects" aria-live="polite"></div></section>
+    <section aria-labelledby="feedbackHeading"><h2 id="feedbackHeading">Feedback</h2><div id="feedback" aria-live="polite"></div></section>
+    <p id="accessError" role="alert"></p>
+  </main>
+  <p class="container loading" id="accessLoading" role="status">Checking administrator access…</p>
+  <script type="module">
+    import { api } from './js/api.js';
+    const $ = id => document.getElementById(id);
+    const state = (box, message, kind='loading') => { box.replaceChildren(); const p=document.createElement('p'); p.className=kind==='loading'?'loading':'empty-state'; p.textContent=message; box.append(p); };
+    const card = (box, text, action) => { const el=document.createElement('article'); el.className='card'; const p=document.createElement('p'); p.textContent=text; el.append(p); if(action){const b=document.createElement('button');b.className='btn btn-danger';b.textContent='Delete';b.addEventListener('click',action);el.append(b)} box.append(el); };
+    const sectionLoad = async (id, path, render, empty) => { const box=$(id); state(box,'Loading…'); try { const data=await api.get(path); box.replaceChildren(); if(!data.length){state(box,empty,'empty');return} render(box,data); } catch(e) { state(box,`Could not load this section: ${e.message}`,'error'); } };
+    const requireAdmin = async () => { try { await api.get('/auth/me'); await api.get('/admin/stats'); $('accessLoading').hidden=true; $('adminContent').hidden=false; return true; } catch(e) { $('accessLoading').hidden=true; $('accessError').textContent=e.status===401?'Please log in to continue.':e.status===403?'Administrator access required.':`Could not verify access: ${e.message}`; return false; } };
+    const loadStats = async () => { const box=$('stats'); state(box,'Loading…'); try { const [data, projects]=await Promise.all([api.get('/admin/stats'),api.get('/admin/projects')]); box.replaceChildren(); const counts={...data,projects:projects.length}; for(const [key,value] of Object.entries(counts)){const label=key==='feedback'?'Feedback':key[0].toUpperCase()+key.slice(1);card(box,`${label}: ${value}`)} } catch(e){state(box,`Could not load statistics: ${e.message}`,'error')} };
+    let userRequest=0, searchTimer;
+    const loadUsers = async () => { const n=++userRequest; const q=$('query').value.trim(); const box=$('users'); state(box,'Loading…'); try {const data=await api.get('/admin/users'+(q?'?search='+encodeURIComponent(q):''));if(n!==userRequest)return;box.replaceChildren();if(!data.length){state(box,'No users found.','empty');return}for(const u of data)card(box,`${u.name} · ${u.email} · ${u.project_count} projects`)}catch(e){if(n===userRequest)state(box,`Could not load users: ${e.message}`,'error')} };
+    const loadProjects = () => sectionLoad('projects','/admin/projects',(box,items)=>items.forEach(p=>card(box,`${p.title} · ${p.author_name}`,async()=>{if(!confirm('Delete this project?'))return;try{await api.delete(`/admin/projects/${p.id}`);loadProjects();loadStats()}catch(e){state(box,`Could not delete project: ${e.message}`,'error')}})),'No projects.');
+    const loadFeedback = () => sectionLoad('feedback','/admin/feedback',(box,items)=>items.forEach(f=>card(box,`${f.author_name} on ${f.project_title}: ${f.content}`,async()=>{if(!confirm('Delete this feedback?'))return;try{await api.delete(`/admin/feedback/${f.id}`);loadFeedback();loadStats()}catch(e){state(box,`Could not delete feedback: ${e.message}`,'error')}})),'No feedback.');
+    if(await requireAdmin()){loadStats();loadUsers();loadProjects();loadFeedback();$('query').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadUsers,250)});}
+  </script>
+  <script type="module" src="/js/shell.js"></script>
+</body></html>

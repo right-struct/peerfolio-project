@@ -25,12 +25,15 @@ export function showEmpty(container, title, description) {
 }
 
 export function showError(container, message = 'Something went wrong') {
-  container.innerHTML = `
-    <div class="empty-state">
-      <h2>Error</h2>
-      <p>${message}</p>
-    </div>
-  `;
+  const state = document.createElement('div');
+  state.className = 'empty-state';
+  state.setAttribute('role', 'alert');
+  const heading = document.createElement('h2');
+  heading.textContent = 'Error';
+  const detail = document.createElement('p');
+  detail.textContent = message;
+  state.append(heading, detail);
+  container.replaceChildren(state);
 }
 
 export function formatDate(dateString) {

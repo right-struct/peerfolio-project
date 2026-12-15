@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>document.documentElement.dataset.theme=localStorage.getItem("peerfolio-theme")||"light"</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Project - Peerfolio</title>
@@ -21,11 +22,11 @@
     
     <div class="feedback-section">
       <div class="feedback-section-header">Feedback</div>
-      <div id="feedbackForm" class="feedback-form" style="display: none;">
+    <div id="feedbackForm" class="feedback-form" style="display: none;">
         <form id="addFeedbackForm">
           <div class="form-group">
             <label for="content">Add your feedback</label>
-            <textarea id="content" name="content" required minlength="1" maxlength="1000"></textarea>
+            <textarea id="content" name="content" required minlength="1" maxlength="1000" aria-describedby="feedback-count"></textarea><small id="feedback-count">0 / 1000</small>
           </div>
           <button type="submit" class="btn btn-primary">Post Feedback</button>
         </form>
@@ -35,8 +36,8 @@
   </main>
 
   <script type="module">
-    import { getCurrentUser, logout, isLoggedIn } from './js/auth.js';
-    import { getProject, deleteProject } from './js/projects.js';
+    import { getCurrentUser, isLoggedIn } from './js/auth.js';
+    import { getProject, deleteProject, normalizeProjectUrl } from './js/projects.js';
     import { getFeedback, addFeedback, updateFeedback, deleteFeedback, markAddressed } from './js/feedback.js';
     import { showLoading, showError, formatDate, showMessage, setButtonLoading } from './js/ui.js';
 
@@ -56,24 +57,6 @@
     let currentUser = null;
     let projectOwner = null;
 
-    async function renderNav() {
-      currentUser = await getCurrentUser();
-      if (currentUser) {
-        nav.innerHTML = `
-          <a href="index.html">Explore</a>
-          <a href="my-projects.html">My Projects</a>
-          <span>Hi, ${currentUser.name}</span>
-          <button class="btn btn-secondary btn-small" id="logoutBtn">Logout</button>
-        `;
-        document.getElementById('logoutBtn').addEventListener('click', logout);
-      } else {
-        nav.innerHTML = `
-          <a href="login.html" class="btn btn-primary btn-small">Log in</a>
-          <a href="register.html" class="btn btn-secondary btn-small">Register</a>
-        `;
-      }
-    }
-
     function escapeHtml(text) {
       if (!text) return '';
       const div = document.createElement('div');
@@ -84,6 +67,9 @@
     async function renderProject(project) {
       projectOwner = project.owner_id;
       const isOwner = currentUser && currentUser.id === project.owner_id;
+      let projectUrl;
+      try { projectUrl = normalizeProjectUrl(project.project_url); }
+      catch { projectUrl = '#'; }
 
       projectDetail.innerHTML = `
         <h1>${escapeHtml(project.title)}</h1>
@@ -91,8 +77,8 @@
           by ${escapeHtml(project.author_name)} &middot; ${project.category || 'Uncategorized'} &middot; ${formatDate(project.created_at)}
         </div>
         <p class="project-description">${escapeHtml(project.description)}</p>
-        <a href="${escapeHtml(project.project_url)}" target="_blank" rel="noopener noreferrer" class="project-link">
-          View Project &rarr;
+        <a href="${escapeHtml(projectUrl)}" target="_blank" rel="noopener noreferrer" class="project-link">
+          Open live project ↗
         </a>
         ${isOwner ? `
           <div style="margin-top: 1rem;">
@@ -161,25 +147,27 @@
         if (!confirm('Delete this feedback?')) return;
         try {
           await deleteFeedback(id);
-          loadFeedback();
+          await loadFeedback();
         } catch (err) {
           alert(err.message);
         }
       } else if (action === 'address') {
         try {
           await markAddressed(id);
-          loadFeedback();
+          await loadFeedback();
         } catch (err) {
           alert(err.message);
         }
       } else if (action === 'edit') {
         const contentEl = document.getElementById(`content-${id}`);
         const currentContent = contentEl.textContent;
-        const newContent = prompt('Edit feedback:', currentContent);
-        if (newContent && newContent.trim() && newContent !== currentContent) {
+        const newContent = prompt('Edit feedback (1–1000 characters):', currentContent);
+        if (newContent === null) return;
+        if (!newContent.trim() || newContent.trim().length > 1000) { alert('Feedback must be 1–1000 characters.'); return; }
+        if (newContent.trim() !== currentContent) {
           try {
             await updateFeedback(id, newContent.trim());
-            loadFeedback();
+            await loadFeedback();
           } catch (err) {
             alert(err.message);
           }
@@ -207,9 +195,12 @@
       }
     }
 
+    const feedbackCounter = document.getElementById('feedback-count');
+    addFeedbackForm.elements.content.addEventListener('input', e => { feedbackCounter.textContent = `${e.target.value.length} / 1000`; });
+
     addFeedbackForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const content = addFeedbackForm.content.value.trim();
+      const content = addFeedbackForm.elements.content.value.trim();
       if (!content) return;
 
       const btn = addFeedbackForm.querySelector('button[type="submit"]');
@@ -217,8 +208,9 @@
 
       try {
         await addFeedback(projectId, content);
-        addFeedbackForm.content.value = '';
-        loadFeedback();
+        addFeedbackForm.elements.content.value = '';
+        feedbackCounter.textContent = '0 / 1000';
+        await loadFeedback();
       } catch (err) {
         alert(err.message);
       } finally {
@@ -226,13 +218,14 @@
       }
     });
 
-    await renderNav();
-    await loadProject();
+    currentUser = await getCurrentUser();
+    await Promise.all([loadProject()]);
     await loadFeedback();
 
     if (isLoggedIn()) {
       feedbackFormContainer.style.display = 'block';
     }
   </script>
+  <script type="module" src="/js/shell.js"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>document.documentElement.dataset.theme=localStorage.getItem("peerfolio-theme")||"light"</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Explore - Peerfolio</title>
@@ -26,24 +27,25 @@
     </div>
 
     <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="Search projects...">
+      <div class="form-group"><label for="searchInput">Search projects</label>
+      <input type="text" id="searchInput" placeholder="Search projects..."></div>
+      <div class="form-group"><label for="categoryFilter">Filter by category</label>
       <select id="categoryFilter">
         <option value="">All categories</option>
         <option value="web">Web Development</option>
         <option value="mobile">Mobile App</option>
-        <option value="data">Data Science</option>
-        <option value="ml">Machine Learning</option>
-        <option value="game">Game Development</option>
+        <option value="ai-ml">AI / Machine Learning</option>
+        <option value="systems">Systems</option>
+        <option value="design">Design</option>
         <option value="other">Other</option>
-      </select>
+      </select></div>
     </div>
 
     <div id="projectsList" class="projects-grid"></div>
   </main>
 
   <script>
-    // Set to false to use real API when backend is ready
-    const USE_MOCK_DATA = true;
+    const USE_MOCK_DATA = false;
 
     const mockProjects = [
       {
@@ -97,6 +99,8 @@
     ];
 
     const projectsList = document.getElementById('projectsList');
+    let latestRequest = 0;
+    let activeController = null;
     const searchInput = document.getElementById('searchInput');
     const categoryFilter = document.getElementById('categoryFilter');
 
@@ -113,20 +117,21 @@
           <div class="empty-state">
             <h2>No projects found</h2>
             <p>Be the first to share your work!</p>
+            <a class="btn btn-primary" href="project-form.html">Create Project</a>
           </div>
         `;
         return;
       }
 
       projectsList.innerHTML = projects.map(p => `
+        <a href="project.html?id=${p.id}" id="cardLinkRender">
         <div class="card">
-          <h2 class="card-title"><a href="project.html?id=${p.id}">${escapeHtml(p.title)}</a></h2>
+          <h2 class="card-title">${escapeHtml(p.title)}</h2>
           <div class="card-meta">
-            by ${escapeHtml(p.author_name)} · ${p.category || 'Uncategorized'} · ${p.feedback_count || 0} comments
+            by ${escapeHtml(p.author_name)} · ${p.category || 'Uncategorized'} · ${p.feedback_count || 0} feedback
           </div>
           <p class="card-description">${escapeHtml(p.description)}</p>
-          <a href="project.html?id=${p.id}" class="btn btn-secondary btn-small">View Project</a>
-        </div>
+          </div></a>
       `).join('');
     }
 
@@ -144,6 +149,9 @@
     }
 
     async function loadProjects() {
+      const requestId = ++latestRequest;
+      if (activeController) activeController.abort();
+      activeController = new AbortController();
       showLoading();
 
       if (USE_MOCK_DATA) {
@@ -166,20 +174,22 @@
         
         renderProjects(filtered);
       } else {
-        // Real API call - will work when backend is ready
         try {
           const params = new URLSearchParams();
           if (searchInput.value) params.append('search', searchInput.value);
           if (categoryFilter.value) params.append('category', categoryFilter.value);
           
           const url = '/api/projects' + (params.toString() ? '?' + params.toString() : '');
-          const response = await fetch(url);
+          const response = await fetch(url, { signal: activeController.signal });
           
+          if (requestId !== latestRequest) return;
           if (!response.ok) throw new Error('Failed to load projects');
           
           const projects = await response.json();
+          if (requestId !== latestRequest) return;
           renderProjects(projects);
         } catch (err) {
+          if (err.name === 'AbortError' || requestId !== latestRequest) return;
           showError(err.message);
         }
       }
@@ -194,5 +204,6 @@
 
     loadProjects();
   </script>
+  <script type="module" src="/js/shell.js"></script>
 </body>
 </html>

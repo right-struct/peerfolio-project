@@ -2,6 +2,10 @@ const API_BASE = '/api';
 
 let authToken = sessionStorage.getItem('token');
 
+export class ApiError extends Error {
+  constructor(message, status) { super(message); this.name = 'ApiError'; this.status = status; }
+}
+
 export function setToken(token) {
   authToken = token;
   if (token) {
@@ -37,13 +41,12 @@ async function request(endpoint, options = {}) {
   
   if (response.status === 401) {
     setToken(null);
-    window.location.href = '/login.html';
-    throw new Error('Unauthorized');
+    throw new ApiError('Unauthorized', 401);
   }
   
   if (!response.ok) {
     const error = await response.json().catch(() => ({ detail: 'Request failed' }));
-    throw new Error(error.detail || 'Request failed');
+    throw new ApiError(error.detail || 'Request failed', response.status);
   }
   
   if (response.status === 204) {
