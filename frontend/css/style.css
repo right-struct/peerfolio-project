@@ -1,4 +1,6 @@
-/* Theme tokens */
+/* Typography and theme tokens */
+:root { --font-sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap");
 :root { color-scheme:light; --page:#F8FAFC; --surface:#fff; --text:#1E1B4B; --muted:#64748B; --border:#E2E8F0; --field:#fff; --soft:#F1F5F9; --link:#202c6c; --primary:#202c6c; --primary-hover:#1a2357; --danger:#B91C1C; --danger-hover:#DC2626; --error:#991B1B; --error-bg:#FEE2E2; --open-bg:#FEF3C7; --open-text:#92400E; --addressed-bg:#D1FAE5; --addressed-text:#065F46; --focus:rgba(32,44,108,.25); }
 :root[data-theme="dark"] { color-scheme:dark; --page:#111827; --surface:#1F2937; --text:#F3F4F6; --muted:#CBD5E1; --border:#374151; --field:#111827; --soft:#374151; --link:#C4B5FD; --primary:#6D5CE7; --primary-hover:#7C6FF0; --danger:#EF4444; --danger-hover:#F87171; --error:#FECACA; --error-bg:#7F1D1D; --open-bg:#78350F; --open-text:#FEF3C7; --addressed-bg:#064E3B; --addressed-text:#D1FAE5; --focus:rgba(196,181,253,.4); }
 /* Base */
@@ -9,12 +11,15 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
   background: var(--page);
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
 }
+
+code, pre, kbd, samp { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { letter-spacing: -0.03em; }
 
 a {
   color: var(--link);
