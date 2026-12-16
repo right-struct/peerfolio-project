@@ -115,3 +115,26 @@ Project categories are `web`, `mobile`, `ai-ml`, `systems`, `design`, and `other
 ## Manual acceptance checks
 
 In a browser, verify registration/login/logout, project create/read/update/delete, reload and backend-restart persistence, comment creation/edit/delete, owner-only addressed status, and rejected cross-user changes. Confirm the frontend uses the API rather than mock data during the real-data demonstration.
+
+## Contribution Table
+
+| Team Member | Primary Responsibility | Key Contributions |
+|-------------|----------------------|-------------------|
+| Madina | Frontend, UI/UX design, frontend testing | HTML pages, CSS styling, responsive layout, JavaScript modules, forms, DOM manipulation, theme toggle, frontend testing |
+| Nuramir | Database, QA testing | SQLAlchemy models, Alembic migrations, NeonDB PostgreSQL setup, ERD, automated pytest suite, test database configuration |
+| Dastan | Backend development | FastAPI routers, services, authentication (JWT, Argon2), CRUD endpoints, ownership/role checks, API integration |
+| Bekayim | Documentation | README documentation, setup instructions, API documentation, architecture specification, contribution table, AI-use statement |
+
+## AI Assistance Statement
+
+This project was developed with the assistance of AI tools for the following purposes:
+
+- **Architecture documentation**: The `Peerfolio_TZ_Architecture.md` specification was drafted with AI assistance (Codex and Kiro) to structure the technical requirements, API contract, and database design according to the CSS 225 project guidelines.
+
+- **README documentation**: Setup instructions, test descriptions, and API documentation were refined with AI assistance to ensure clarity and completeness.
+
+- **Code review and debugging**: AI tools (Kiro, Codex) were used to review code snippets, suggest improvements for error handling, and help troubleshoot integration issues.
+
+- **Learning and reference**: AI assistants provided explanations of FastAPI patterns, SQLAlchemy 2.x syntax, and Pydantic v2 validation patterns during development.
+
+All AI-generated content was reviewed, tested, and modified by team members. Every contributor understands the codebase, can explain their contributions, and has verified that the application meets the project requirements. No sensitive data, passwords, or production credentials were shared with AI services.
