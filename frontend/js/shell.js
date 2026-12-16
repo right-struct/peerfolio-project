@@ -1,7 +1,13 @@
 import { api, setToken, isLoggedIn } from './api.js';
 
 const themeKey = 'peerfolio-theme';
-const applyTheme = () => { document.documentElement.dataset.theme = localStorage.getItem(themeKey) || 'light'; };
+const applyTheme = () => {
+  const theme = localStorage.getItem(themeKey) || 'light';
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('.logo img').forEach(img => {
+    img.src = theme === 'dark' ? '/assets/nightLogoPeefolio.png' : '/assets/logo.png';
+  });
+};
 applyTheme();
 
 const header = document.querySelector('.header-content');

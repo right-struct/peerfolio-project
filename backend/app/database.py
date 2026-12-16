@@ -37,10 +37,13 @@ elif ENV_FILE.is_file():
 DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL must be set in the environment or repository .env file.")
-for scheme in ("postgres://", "postgresql://", "postgresql+psycopg2://"):
-    if DATABASE_URL.startswith(scheme):
-        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(scheme) :]
-        break
+def normalize_database_url(url: str) -> str:
+    for scheme in ("postgres://", "postgresql://", "postgresql+psycopg2://"):
+        if url.startswith(scheme):
+            return "postgresql+psycopg://" + url[len(scheme):]
+    return url
+
+DATABASE_URL = normalize_database_url(DATABASE_URL)
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, class_=Session, expire_on_commit=False)

@@ -1,151 +1,117 @@
-# Peerfolio
+# Peerfolio — Student Portfolio Feedback
 
-Student Portfolio Feedback Platform - a web application where students publish links to their projects and receive feedback from peers.
+A web app for students to publish project links and receive peer feedback. Topic #23 workflow: project owners can mark feedback addressed; only comment authors can edit or delete their comments. Project URLs are validated as HTTP(S) values; the backend never fetches or crawls them.
 
-## Project Structure
+## Stack
 
+- Frontend: HTML, CSS, vanilla JavaScript modules, Fetch API, `async`/`await`.
+- Backend: Python, FastAPI, Pydantic v2, SQLAlchemy 2.x.
+- Database and migrations: PostgreSQL and Alembic.
+- Authentication: Argon2 password hashes and signed JWT bearer tokens.
+
+## Architecture
+
+```text
+frontend/                 Static pages and JS API/auth/project/feedback modules
+backend/app/main.py       FastAPI app, router registration, safe 500 handler, static mount
+backend/app/routers/api.py HTTP endpoints and auth dependencies
+backend/app/schemas/      Pydantic request validation, including project URL validation
+backend/app/services/     Auth, project, feedback, and admin business/data operations
+backend/app/models.py     SQLAlchemy entities and database constraints
+backend/app/database.py   Main application engine and request-scoped sessions
+backend/alembic/          Versioned PostgreSQL schema migrations
+backend/tests/            API and authorization tests with isolated PostgreSQL setup
 ```
-peerfolio/
-├── frontend/           # HTML, CSS, JS files
-│   ├── assets/        # Images, fonts
-│   ├── css/           # Stylesheets
-│   ├── js/            # JavaScript modules
-│   └── *.html         # Pages
-├── backend/            # FastAPI application and PostgreSQL database layer
-├── docs/               # Documentation
-└── README.md
-```
 
-## Pages
+The main resource is a project. Its owner creates, reads, updates, and deletes it. Signed-in users can comment; only the comment author can edit/delete that comment, and only the project owner can mark it addressed. Admin endpoints require the configured admin email.
 
-| Page | Description |
-|------|-------------|
-| `index.html` | Explore projects with search and filter |
-| `login.html` | User login |
-| `register.html` | User registration |
-| `my-projects.html` | User's own projects (CRUD) |
-| `project-form.html` | Create/edit project |
-| `project.html` | Project details and feedback |
-| `profile.html` | Signed-in user's account details and projects |
-| `admin.html` | Admin dashboard for users, projects, feedback and counts |
+## Requirements
 
-Explore and project details are public. Registration, login and public project
-list/detail requests do not require a token. Creating, editing or deleting a
-project, viewing a user's own projects/profile, and posting or managing feedback
-require a signed-in account. Project owners can edit/delete their projects and
-mark feedback addressed; feedback authors can edit/delete their own feedback.
-The admin dashboard and its destructive actions require the configured admin
-account. The shared header is rendered by `frontend/js/shell.js` and provides
-Explore, Create Project, My Projects, Profile, Admin Panel (admins), login/logout
-and the theme switch.
+- Python 3.10 or newer.
+- PostgreSQL database for the application.
+- A second, separate PostgreSQL database for tests.
 
-## Quick Start
+## Configure and install
 
-### Configure the backend
-
-From the repository root, create a virtual environment and install the backend dependencies:
+Run from the repository root:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements.txt
 cp .env.example .env
 ```
 
-Edit `.env` and set `DATABASE_URL` to the existing PostgreSQL database and `JWT_SECRET_KEY` to a long, random secret. Keep `.env` private and out of version control. The backend requires both values and will not start without them.
+Edit `.env` and set:
 
-Set `ADMIN_EMAIL` to the email address of the account that should have admin
-access. The account must register with that email; comparison is case-insensitive.
-Leave it empty to disable admin access. Registration for the configured admin
-email is blocked when `ADMIN_EMAIL` is set, so register that account before
-configuring the value (or provision it through your existing trusted process).
+- `DATABASE_URL`: application PostgreSQL connection string.
+- `TEST_DATABASE_URL`: separate disposable PostgreSQL database connection string. Never set it to the same host, port, and database as `DATABASE_URL`; test setup truncates its tables.
+- `JWT_SECRET_KEY`: long random secret, private and never committed.
+- `ADMIN_EMAIL`: optional email granted admin access. Registration for this email is reserved while configured, so provision/register that account before enabling this setting.
 
-The PostgreSQL database and tables must already exist. Do not run migrations for a database that has already been initialized.
+The example URLs use psycopg 3. For Neon, retain the provider's SSL query parameters. `.env` is ignored by Git; `.env.example` contains placeholders only.
 
-Start the API from the repository root:
+## Apply application migrations
+
+From the repository root, activate `.venv`, then:
 
 ```bash
 cd backend
+../.venv/bin/alembic upgrade head
+```
+
+This uses `DATABASE_URL`. Run it only when setting up/updating the application database. To inspect migration state:
+
+```bash
+../.venv/bin/alembic current
+../.venv/bin/alembic heads
+```
+
+Do not run downgrade commands against a database containing data unless you have reviewed the migration and have a backup.
+
+## Run the application
+
+From `backend/`:
+
+```bash
 ../.venv/bin/uvicorn app.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000` to use the frontend and API together. The API is under `/api`; interactive API documentation is at `http://127.0.0.1:8000/docs`. Use `Ctrl+C` to stop the server.
+Open <http://127.0.0.1:8000>. The API is under `/api`; Swagger UI is at <http://127.0.0.1:8000/docs>. FastAPI serves the frontend on the same origin so relative API requests work. Stop with `Ctrl+C`.
 
-### Frontend preview
-
-To preview the frontend locally:
+For a frontend-only static preview (mock/demo behavior, no backend connection):
 
 ```bash
 cd frontend
 python3 -m http.server 8080
 ```
 
-Then open http://localhost:8080 in your browser. This serves static files only; it does not connect to the backend.
+Open <http://127.0.0.1:8080>.
 
-### Mock Data
+## Run backend tests
 
-The `index.html` page uses mock data for preview. To switch to real API:
-
-1. Open `frontend/index.html`
-2. Change `USE_MOCK_DATA = true` to `USE_MOCK_DATA = false`.
-
-To use real backend data, run FastAPI as described above and open `http://127.0.0.1:8000`. For static preview, set `USE_MOCK_DATA` to `true` in `frontend/index.html`.
-
-## Tech Stack
-
-- **Frontend**: HTML, CSS, Vanilla JavaScript
-- **Backend**: Python, FastAPI, SQLAlchemy 2.x
-- **Database**: PostgreSQL
-- **Migrations**: Alembic
-
-## Backend & Database Setup
-
-Create a virtual environment from the repository root and install the backend dependencies:
+Ensure `.env` has a valid `TEST_DATABASE_URL` pointing to a separate PostgreSQL database and that `DATABASE_URL` is also set so the test fixture can reject a matching database identity. From the repository root:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
-```
-
-The requirements include FastAPI, Uvicorn, SQLAlchemy 2.x, Alembic, `psycopg[binary]` (psycopg 3), PyJWT, Argon2, email-validator, and `python-dotenv`. `backend/app/database.py` loads the root `.env` and normalizes supported PostgreSQL URL schemes for psycopg 3.
-
-## Database Migrations (Alembic)
-
-Run Alembic commands from `backend/` with the virtual environment active and `DATABASE_URL` configured:
-
-```bash
+../.venv/bin/python -m pip install -r backend/requirements.txt
 cd backend
-alembic current
-alembic heads
-alembic upgrade head
-alembic downgrade -1
+../.venv/bin/python -m pytest -q
 ```
 
-Apply `alembic upgrade head` once to each database instance that needs the schema. `alembic downgrade -1` reverts one migration and can remove the initial schema. When models change, create a migration and review it before applying:
+The test fixture loads the root `.env` regardless of working directory, verifies that test and primary `(host, port, database)` identities differ, logs only the sanitized test host/database, runs `alembic upgrade head` against `TEST_DATABASE_URL`, and truncates test tables before each test. It never selects the primary URL for test migrations, sessions, or cleanup. Use only a disposable test database because its rows are cleared.
 
-```bash
-alembic revision --autogenerate -m "describe the schema change"
-```
+Tests cover registration/duplicate rejection and Argon2 hashing, JWT login and rejected credentials, missing/invalid/expired auth, project CRUD and database persistence, cross-user project/comment authorization, invalid project input, and addressed ownership rules. Run `pytest -v` for individual test names.
 
-Run `pytest` against a separate test database or database branch. Do not point destructive test setup at a database containing demo data.
+## Database model
 
-## Database Schema Overview
+The migration currently creates three tables:
 
-The initial migration creates three tables. All primary keys are integer IDs; timestamps use timezone-aware `TIMESTAMPTZ` and default to `now()`.
+- `users`: identity, normalized unique email, Argon2 password hash, creation timestamp.
+- `projects`: owner foreign key, title, description, public HTTP(S) URL, category, timestamps, and database checks.
+- `feedback`: project and author foreign keys, comment text, addressed flag, timestamps, and database checks.
 
-| Table | Columns and constraints |
-|---|---|
-| `users` | `id` INTEGER primary key; `name` VARCHAR(100) NOT NULL; `email` VARCHAR(254) NOT NULL and unique (`uq_users_email`); `password_hash` TEXT NOT NULL; `created_at` TIMESTAMPTZ NOT NULL DEFAULT `now()`. |
-| `projects` | `id` INTEGER primary key; `owner_id` INTEGER NOT NULL references `users.id` with `ON DELETE RESTRICT`; `title` VARCHAR(120) NOT NULL; `description` TEXT NOT NULL; `project_url` TEXT NOT NULL; `category` VARCHAR(50) NOT NULL; `created_at` and `updated_at` TIMESTAMPTZ NOT NULL DEFAULT `now()`. Checks enforce trimmed title length 3–120 (`ck_projects_title_len`), trimmed description length 10–2000 (`ck_projects_desc_len`), URL length at most 2048 and an HTTP(S) scheme (`ck_projects_url_scheme_len`), and an allowed category (`ck_projects_category_allowed`). |
-| `feedback` | `id` INTEGER primary key; `project_id` INTEGER NOT NULL references `projects.id` with `ON DELETE CASCADE`; `author_id` INTEGER NOT NULL references `users.id` with `ON DELETE RESTRICT`; `content` TEXT NOT NULL; `is_addressed` BOOLEAN NOT NULL DEFAULT `false`; `created_at` and `updated_at` TIMESTAMPTZ NOT NULL DEFAULT `now()`. Check `ck_feedback_content_len` enforces trimmed content length 1–1000. |
+Project categories are `web`, `mobile`, `ai-ml`, `systems`, `design`, and `other`. Deleting a project cascades to its feedback. User deletion is restricted when referenced by a project or feedback.
 
-Relationships are `users` 1:N `projects`, `users` 1:N `feedback`, and `projects` 1:N `feedback`. The indexed foreign keys are `ix_projects_owner_id`, `ix_feedback_project_id`, and `ix_feedback_author_id`; deleting a project cascades to its feedback rows.
+## Manual acceptance checks
 
-Project categories are `web`, `mobile`, `ai-ml`, `systems`, `design`, and `other`. `author_name` is obtained by joining feedback to `users`, and `feedback_count` is computed with an aggregate query rather than stored in a column. Email normalization and the one-way `is_addressed` transition are service-layer rules.
-
-## Team
-
-- Nuramir - Backend
-- Madina - Frontend
-# peerfolio
+In a browser, verify registration/login/logout, project create/read/update/delete, reload and backend-restart persistence, comment creation/edit/delete, owner-only addressed status, and rejected cross-user changes. Confirm the frontend uses the API rather than mock data during the real-data demonstration.

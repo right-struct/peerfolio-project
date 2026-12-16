@@ -7,3 +7,5 @@ python-dotenv
 PyJWT[crypto]
 argon2-cffi
 email-validator
+pytest
+httpx

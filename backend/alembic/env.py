@@ -1,13 +1,14 @@
 from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
-from app.database import DATABASE_URL
+import os
+from app.database import DATABASE_URL, normalize_database_url
 from app.models import Base
 
 config = context.config
 if config.config_file_name:
     fileConfig(config.config_file_name)
-config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", normalize_database_url(os.getenv("ALEMBIC_DATABASE_URL", DATABASE_URL)).replace("%", "%%"))
 target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
