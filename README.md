@@ -129,7 +129,7 @@ In a browser, verify registration/login/logout, project create/read/update/delet
 
 This project was developed with the assistance of AI tools for the following purposes:
 
-- **Architecture documentation**: The `Peerfolio_TZ_Architecture.md` specification was drafted with AI assistance (Codex and Kiro) to structure the technical requirements, API contract, and database design according to the CSS 225 project guidelines.
+- **Architecture documentation**: The `docs/Peerfolio_TZ_Architecture.md` specification was drafted with AI assistance (Codex and Kiro) to structure the technical requirements, API contract, and database design according to the CSS 225 project guidelines.
 
 - **README documentation**: Setup instructions, test descriptions, and API documentation were refined with AI assistance to ensure clarity and completeness.
 

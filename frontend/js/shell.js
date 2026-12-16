@@ -41,6 +41,6 @@ if (header) {
   const hasSession = isLoggedIn();
   draw(hasSession ? { pending: true } : null,false);
   if(hasSession) {
-    api.get('/auth/me').then(async me=>{let admin=false;try{await api.get('/admin/stats');admin=true}catch(e){if(e.status===401)throw e;}draw(me,admin);}).catch(e=>{if(e.status===401){setToken(null);draw(null,false);}});
+    api.get('/auth/me').then(me=>draw(me,me?.is_admin === true)).catch(e=>{if(e.status===401){setToken(null);draw(null,false);}});
   }
 }

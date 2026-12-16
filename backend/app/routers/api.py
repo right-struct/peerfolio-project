@@ -25,7 +25,8 @@ Db = Annotated[Session, Depends(get_db)]
 
 
 def serialize_user(user: User):
-    return {"id": user.id, "name": user.name, "email": user.email}
+    return {"id": user.id, "name": user.name, "email": user.email,
+            "is_admin": bool(ADMIN_EMAIL and user.email.casefold() == ADMIN_EMAIL)}
 
 
 def current_user(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)], db: Db):

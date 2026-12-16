@@ -50,8 +50,9 @@
     const params = new URLSearchParams(window.location.search);
     const projectId = params.get('id');
 
-    if (!projectId) {
-      window.location.href = 'index.html';
+    if (!projectId || !/^\d+$/.test(projectId)) {
+      showError(projectDetail, 'A valid project ID is required.');
+      feedbackList.innerHTML = '';
     }
 
     let currentUser = null;
@@ -74,7 +75,7 @@
       projectDetail.innerHTML = `
         <h1>${escapeHtml(project.title)}</h1>
         <div class="project-meta">
-          by ${escapeHtml(project.author_name)} &middot; ${project.category || 'Uncategorized'} &middot; ${formatDate(project.created_at)}
+          by ${escapeHtml(project.author_name)} &middot; ${escapeHtml(project.category || 'Uncategorized')} &middot; ${formatDate(project.created_at)}
         </div>
         <p class="project-description">${escapeHtml(project.description)}</p>
         <a href="${escapeHtml(projectUrl)}" target="_blank" rel="noopener noreferrer" class="project-link">
@@ -179,7 +180,8 @@
       showLoading(projectDetail);
       try {
         const project = await getProject(projectId);
-        renderProject(project);
+        if (!project || typeof project !== 'object') throw new Error('Project data was not available');
+        await renderProject(project);
       } catch (err) {
         showError(projectDetail, err.message);
       }
@@ -219,8 +221,9 @@
     });
 
     currentUser = await getCurrentUser();
-    await Promise.all([loadProject()]);
-    await loadFeedback();
+    if (projectId && /^\d+$/.test(projectId)) {
+      await Promise.all([loadProject(), loadFeedback()]);
+    }
 
     if (isLoggedIn()) {
       feedbackFormContainer.style.display = 'block';
