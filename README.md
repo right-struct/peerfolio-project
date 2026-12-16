@@ -1,6 +1,6 @@
 # Peerfolio — Student Portfolio Feedback
 
-https://peerfolio-yrxw.onrender.com/
+**Hosted:** https://peerfolio-yrxw.onrender.com/
 
 A web app for students to publish project links and receive peer feedback. Topic #23 workflow: project owners can mark feedback addressed; only comment authors can edit or delete their comments. Project URLs are validated as HTTP(S) values; the backend never fetches or crawls them.
 
@@ -123,7 +123,7 @@ In a browser, verify registration/login/logout, project create/read/update/delet
 | Team Member | Primary Responsibility | Key Contributions |
 |-------------|----------------------|-------------------|
 | Madina | Frontend, UI/UX design, frontend testing | HTML pages, CSS styling, responsive layout, JavaScript modules, forms, DOM manipulation, theme toggle, frontend testing |
-| Nuramir | Database, QA testing | SQLAlchemy models, Alembic migrations, NeonDB PostgreSQL setup, ERD, automated pytest suite, test database configuration |
+| Nuramir | Teamlead, Database, QA testing | SQLAlchemy models, Alembic migrations, NeonDB PostgreSQL setup, ERD, automated pytest suite, test database configuration, hosting, hand-testing |
 | Dastan | Backend development | FastAPI routers, services, authentication (JWT, Argon2), CRUD endpoints, ownership/role checks, API integration |
 | Bekayim | Documentation | README documentation, setup instructions, API documentation, architecture specification, contribution table, AI-use statement |
 
