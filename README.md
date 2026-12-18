@@ -122,10 +122,10 @@ In a browser, verify registration/login/logout, project create/read/update/delet
 
 | Team Member | Primary Responsibility | Key Contributions |
 |-------------|----------------------|-------------------|
-| Madina | Frontend, UI/UX design, frontend testing | HTML pages, CSS styling, responsive layout, JavaScript modules, forms, DOM manipulation, theme toggle, frontend testing |
-| Nuramir | Teamlead, Database, QA testing | SQLAlchemy models, Alembic migrations, NeonDB PostgreSQL setup, ERD, automated pytest suite, test database configuration, hosting, hand-testing |
-| Dastan | Backend development | FastAPI routers, services, authentication (JWT, Argon2), CRUD endpoints, ownership/role checks, API integration |
-| Bekayim | Documentation | README documentation, setup instructions, API documentation, architecture specification, contribution table, AI-use statement |
+| 260107104 Madina | Frontend, UI/UX design, frontend testing | HTML pages, CSS styling, responsive layout, JavaScript modules, forms, DOM manipulation, theme toggle, frontend testing |
+| 260107024 Nuramir | Teamlead, Database, QA testing | SQLAlchemy models, Alembic migrations, NeonDB PostgreSQL setup, ERD, automated pytest suite, test database configuration, hosting, hand-testing |
+| 200107090 Dastan | Backend development | FastAPI routers, services, authentication (JWT, Argon2), CRUD endpoints, ownership/role checks, API integration |
+| 250107068 Bekayim | Documentation | README documentation, setup instructions, API documentation, architecture specification, contribution table, AI-use statement |
 
 ## AI Assistance Statement
 
